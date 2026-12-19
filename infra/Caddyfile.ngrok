@@ -1,0 +1,16 @@
+# Ngrok terminates HTTPS; this upstream is reachable only from local loopback.
+:8080 {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy no-referrer
+    Cache-Control no-store
+  }
+  @api path /api/v1/* /health /ready /openapi.json
+  handle @api {
+    reverse_proxy api:4000
+  }
+  handle {
+    reverse_proxy web:3000
+  }
+}

@@ -1,0 +1,35 @@
+# Isolated local preview. Always use the explicit project name and .env.demo.
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run infra/prepare-ngrok-demo.ps1 first}
+  api:
+    ports: !reset []
+    environment:
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Run infra/prepare-ngrok-demo.ps1 first}
+      DEMO_OTP: ${DEMO_OTP:?Run infra/prepare-ngrok-demo.ps1 first}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Run infra/prepare-ngrok-demo.ps1 first}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Run infra/prepare-ngrok-demo.ps1 first}
+      WEB_ORIGINS: ${WEB_ORIGINS:?Run infra/prepare-ngrok-demo.ps1 first}
+      ALLOW_REGISTRATION: "false"
+      SEED_DEMO: "true"
+      MODEL_URL: ""
+      MODEL_NAME: ""
+      MODEL_KEY: ""
+  web:
+    ports: !reset []
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: /api/v1
+  demo-proxy:
+    image: caddy:2-alpine
+    ports: ["127.0.0.1:8096:8080"]
+    volumes:
+      - ./infra/Caddyfile.ngrok:/etc/caddy/Caddyfile:ro
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    networks: [front]
+    restart: unless-stopped
