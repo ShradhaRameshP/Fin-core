@@ -126,3 +126,7 @@ The learner reported successful Docker rebuild and all six services running; 16 
 ## Important limitations
 
 Working educational prototype, not production banking software or proof of compliance. Actual third-party payment/email/SMS sandbox accounts are not connected; local signed simulator and persisted notification sink are provided. The native PostgreSQL 16.16 API tests exercised concurrent transfers through the connection pool; this is not a multi-instance production load benchmark. Docker was verified on the learner’s Windows machine. Actual GitHub CI results must be checked in Actions; cloud hosting, TLS, encrypted backup/restore and a real provider are not yet verified. The assistant defaults to deterministic hash retrieval and rule-based output (configurable model adapter is optional); no external model credential supplied. Tool definitions are machine-readable, not an external MCP server. Features and incomplete evidence are tracked in docs/ASSESSMENTS.md.
+
+### API runtime hardening
+
+The API and worker use a multi-stage non-root distroless Node.js runtime without npm or a shell. The CI workflow builds and starts the runtime containers, checks API readiness and worker liveness, then performs a blocking Trivy high/critical image scan. Local Windows results predate this image-only hardening change; see Actions for the new container checks.

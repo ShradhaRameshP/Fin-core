@@ -63,7 +63,7 @@ services:
       analytics:
         condition: service_healthy
     healthcheck:
-      test: ["CMD","node","-e","fetch('http://localhost:4000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      test: ["CMD","/nodejs/bin/node","-e","fetch('http://localhost:4000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -73,7 +73,7 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    command: ["node","backend/src/worker.js"]
+    command: ["backend/src/worker.js"]
     environment:
       DATABASE_URL: postgresql://fincore:${POSTGRES_PASSWORD:-fincore_local_demo}@db:5432/fincore
       REDIS_HOST: redis

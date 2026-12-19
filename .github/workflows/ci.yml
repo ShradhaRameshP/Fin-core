@@ -51,7 +51,21 @@ jobs:
           npm run e2e
       - run: npm audit --audit-level=high
       - name: Build images
-        run: docker compose build
+        run: docker compose build --pull
+      - name: Verify runtime containers
+        run: |
+          trap 'docker rm -f fincore-api-smoke fincore-worker-smoke >/dev/null 2>&1 || true; docker compose down -v' EXIT
+          docker compose up -d --wait db redis analytics
+          docker compose run -d --no-deps --name fincore-api-smoke api
+          ready=0
+          for i in {1..60}; do
+            if docker exec fincore-api-smoke /nodejs/bin/node -e "fetch('http://localhost:4000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"; then ready=1; break; fi
+            sleep 1
+          done
+          if [ "$ready" != 1 ]; then docker logs fincore-api-smoke; exit 1; fi
+          docker compose run -d --no-deps --name fincore-worker-smoke worker
+          sleep 5
+          test "$(docker inspect --format '{{.State.Running}}' fincore-worker-smoke)" = true
       - name: Secret scanning
         uses: gitleaks/gitleaks-action@v2
         env:
