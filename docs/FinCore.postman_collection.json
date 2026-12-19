@@ -1,0 +1,601 @@
+{
+  "info": {
+    "name": "FinCore API sandbox",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "refresh",
+      "value": ""
+    },
+    {
+      "key": "resourceId",
+      "value": ""
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "signature",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "GET /health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health",
+        "description": "Liveness"
+      }
+    },
+    {
+      "name": "GET /ready",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/ready",
+        "description": "Database readiness"
+      }
+    },
+    {
+      "name": "POST /auth/register",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/auth/register",
+        "description": "Create simulated customer",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"New Demo\",\n  \"email\": \"new@fincore.test\",\n  \"password\": \"DemoPass123!\",\n  \"otp\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /auth/login",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "description": "Password and simulated MFA",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"demo@fincore.test\",\n  \"password\": \"DemoPass123!\",\n  \"otp\": \"123456\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json().data;",
+              "if(data){pm.collectionVariables.set('token',data.token);pm.collectionVariables.set('refresh',data.refresh);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST /auth/refresh",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/auth/refresh",
+        "description": "Rotate session token",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refresh\": \"{{refresh}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /auth/logout",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/auth/logout",
+        "description": "Revoke session"
+      }
+    },
+    {
+      "name": "GET /me",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/me",
+        "description": "Current profile"
+      }
+    },
+    {
+      "name": "GET /wallets",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/wallets",
+        "description": "Own wallets"
+      }
+    },
+    {
+      "name": "POST /wallets",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/wallets",
+        "description": "Create wallet (customer)",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"label\": \"Savings\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /beneficiaries",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/beneficiaries",
+        "description": "Own beneficiaries"
+      }
+    },
+    {
+      "name": "POST /beneficiaries",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/beneficiaries",
+        "description": "Add tenant-local synthetic recipient",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"riley@fincore.test\",\n  \"nickname\": \"Riley\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /transfers",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/transfers",
+        "description": "Atomic transfer; customer only",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"walletId\": \"wallet-demo\",\n  \"beneficiaryId\": \"beneficiary-demo\",\n  \"amount\": 12345,\n  \"confirmation\": {\n    \"password\": \"DemoPass123!\",\n    \"otp\": \"123456\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json().data;",
+              "if(data){pm.collectionVariables.set('resourceId',data.id);pm.collectionVariables.set('transactionId',data.id);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /transactions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/transactions",
+        "description": "Own posted transactions"
+      }
+    },
+    {
+      "name": "GET /statements/{walletId}",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/statements/wallet-demo",
+        "description": "Own statement, JSON or CSV"
+      }
+    },
+    {
+      "name": "POST /payments",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/payments",
+        "description": "Create test payment intent",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"walletId\": \"wallet-demo\",\n  \"amount\": 10000,\n  \"confirmation\": {\n    \"password\": \"DemoPass123!\",\n    \"otp\": \"123456\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const data = pm.response.json().data;",
+              "if(data){pm.collectionVariables.set('resourceId',data.id);pm.collectionVariables.set('paymentId',data.id);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /payments",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/payments",
+        "description": "Own intents"
+      }
+    },
+    {
+      "name": "POST /payments/{id}/simulate",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/payments/{{resourceId}}/simulate",
+        "description": "Apply simulated provider event",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"state\": \"settled\",\n  \"mismatch\": false\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /webhooks/payment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-Signature",
+            "value": "{{signature}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/webhooks/payment",
+        "description": "Signed simulator webhook; no session required",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventId\": \"sim-example\",\n  \"paymentId\": \"{{paymentId}}\",\n  \"state\": \"settled\",\n  \"actual\": 10000\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /transactions/{id}/reverse",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/transactions/{{resourceId}}/reverse",
+        "description": "Finance or administrator; compensating refund/reversal",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"kind\": \"reversal\",\n  \"confirmation\": {\n    \"password\": \"DemoPass123!\",\n    \"otp\": \"123456\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /disputes",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/disputes",
+        "description": "Own or staff-scoped disputes"
+      }
+    },
+    {
+      "name": "POST /disputes",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/disputes",
+        "description": "Raise case",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": \"{{transactionId}}\",\n  \"reason\": \"Review simulated transaction\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "PATCH /disputes/{id}",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/disputes/{{resourceId}}",
+        "description": "Support/operations/admin state transition",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"state\": \"investigating\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "GET /operations",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/operations",
+        "description": "Tenant-scoped operations, ledger net, audit"
+      }
+    },
+    {
+      "name": "GET /operations/analytics",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/operations/analytics",
+        "description": "Call bounded Python analytics"
+      }
+    },
+    {
+      "name": "POST /ai/ask",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/ai/ask",
+        "description": "Grounded assistant; 15 requests/minute",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"How do transfers work?\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /ai/feedback",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/ai/feedback",
+        "description": "Record answer feedback",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"runId\": \"{{runId}}\",\n  \"helpful\": true\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /agent/dispute",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/agent/dispute",
+        "description": "Prepare dispute requiring approval",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"transactionId\": \"{{transactionId}}\",\n  \"reason\": \"Review simulated transaction\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "POST /agent/{id}/decide",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/agent/{{resourceId}}/decide",
+        "description": "Approve or cancel persisted draft",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"approve\": true,\n  \"confirmation\": {\n    \"password\": \"DemoPass123!\",\n    \"otp\": \"123456\"\n  }\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

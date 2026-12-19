@@ -1,0 +1,22 @@
+services:
+  api:
+    ports: !reset []
+  web:
+    ports: !reset []
+    build:
+      args:
+        NEXT_PUBLIC_API_URL: /api/v1
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      FINCORE_DOMAIN: ${FINCORE_DOMAIN:?Set your DNS hostname}
+    ports: ["80:80","443:443"]
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [front]
+    restart: unless-stopped
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,20 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> e2e
+> npm run e2e -w frontend
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> fincore-web@1.0.0 e2e
+> playwright test
+
+
+Running 3 tests using 1 worker
+
+(node:254) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 e2e/demo.spec.ts:2:1 › demo customer dashboard and safe assistant (577ms)
+  ✓  2 e2e/demo.spec.ts:10:1 › mobile navigation (646ms)
+  ✓  3 e2e/demo.spec.ts:18:1 › transfer and payment lifecycle, operations reconciliation (1.7s)
+
+  3 passed (3.7s)

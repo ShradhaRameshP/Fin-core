@@ -1,0 +1,13 @@
+# Deployment and recovery
+
+Local: use Docker Desktop + Compose as in README. API and frontend are bound to loopback. PostgreSQL, analytics and Redis stay private. Docker Compose config, build, and health checks succeeded on the learner’s Windows system after the dependency upgrades. Hosted deployment is separate and has not yet been verified.
+
+For an **access-restricted simulated staging VM**:
+1. Install Docker Engine, current Compose, Git, GnuPG. Clone your repository and create .env with generated local secrets. Use only synthetic credentials. Set FINCORE_DOMAIN to your DNS hostname, WEB_ORIGINS=https://your-domain and NEXT_PUBLIC_API_URL=/api/v1. Keep the demonstration behind an access restriction (VPN, IP allowlist, or authenticated gateway).
+2. Point DNS A/AAAA record to VM, allow inbound TCP 80/443 from authorized users, restrict SSH, block 5432/6379/8000/4000/3000. Caddy obtains TLS only if DNS and validation traffic work.
+3. Run `docker compose -f docker-compose.yml -f docker-compose.hosted.yml config` and `docker compose -f docker-compose.yml -f docker-compose.hosted.yml up -d --build`.
+4. Check `docker compose ps`, HTTPS /health, /ready, frontend login, role denial, payment fail/replay and ledger net. Collect the actual certificate/URL, service logs and screenshots. Do not claim deployment before verification.
+5. For backups, set BACKUP_PASSPHRASE using a secret manager or secure shell environment and run `bash infra/backup.sh`. Store encrypted file separately from its key. Validate restore in a disposable database: `bash infra/restore-test.sh backups/<file>.sql.gpg`. Check counts, ledger net and transaction pairs, record result and remove restore DB when done. No actual backup/restore drill has been run here.
+6. Track request status/latency by request ID, database connections, Redis and worker state, backlog via outbox and alerts. AI metadata tracks outcome, fallback rate and latency. Configure alerts and cost budgets externally. Set AI_ENABLED=false and restart API to preserve core workflows. Remove MODEL_URL for deterministic fallback; test after rollback.
+
+CI: GitHub Actions runs local embedded and real PostgreSQL integration suites, Python tests, Next build, Playwright, npm audit, secret and image scan. Check actual GitHub workflow runs in the repository Actions tab. Protected branches, review rules, signed artifacts, deployment approvals and staging evidence still require setup and verification. Review schema and domain code together; tag releases after green CI. Use a hotfix branch, add a failing regression before the fix, open reviewed PR, tag patch release, redeploy and verify /ready.

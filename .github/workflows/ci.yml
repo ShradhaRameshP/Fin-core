@@ -1,0 +1,73 @@
+name: FinCore verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fincore
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: fincore_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U fincore -d fincore_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        env:
+          NODE_ENV: test
+      - run: npm run test -w backend
+        env:
+          NODE_ENV: test
+          TEST_DATABASE_URL: postgresql://fincore:test-only@localhost:5432/fincore_test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r analytics/requirements.txt
+      - run: cd analytics && pytest -q
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser smoke tests
+        run: |
+          (cd analytics && python -m uvicorn main:app --host 127.0.0.1 --port 8000) >analytics.log 2>&1 &
+          DEMO_DB_PATH=memory:// NODE_ENV=test npm run dev:api >api.log 2>&1 &
+          npm run start -w frontend >web.log 2>&1 &
+          for i in {1..60}; do
+            if curl -fsS http://localhost:3000 >/dev/null && curl -fsS http://localhost:4000/ready >/dev/null; then break; fi
+            sleep 1
+          done
+          npm run e2e
+      - run: npm audit --audit-level=high
+      - name: Build images
+        run: docker compose build
+      - name: Secret scanning
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Scan API image
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: fincore-api
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-test-evidence
+          path: |
+            frontend/test-results/
+            api.log
+            web.log
+            analytics.log

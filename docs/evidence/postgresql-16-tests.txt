@@ -1,0 +1,16 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> fincore-api@1.0.0 test
+> vitest run --maxWorkers=1
+
+
+ RUN  v3.2.7 /workspace/scratch/b5898cc29585/fincore/backend
+
+ ✓ test/api.test.js (8 tests) 1384ms
+ ✓ test/eval.test.js (8 tests) 2262ms
+
+ Test Files  2 passed (2)
+      Tests  16 passed (16)
+   Start at  06:46:18
+   Duration  4.44s (transform 108ms, setup 0ms, collect 319ms, tests 3.65s, environment 0ms, prepare 139ms)
+

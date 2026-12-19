@@ -1,0 +1,1 @@
+{"name":"fincore","private":true,"workspaces":["backend","frontend"],"scripts":{"test":"npm run test -w backend && npm run test -w frontend","dev:api":"npm run dev -w backend","dev:web":"npm run dev -w frontend","build":"npm run build -w frontend","e2e":"npm run e2e -w frontend"}}

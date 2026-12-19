@@ -1,0 +1,48 @@
+import {test,expect} from '@playwright/test';
+test('demo customer dashboard and safe assistant',async({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Welcome back, Alex'})).toBeVisible();
+ await page.getByRole('button',{name:'Assistant AI',exact:true}).click();
+ await page.getByRole('button',{name:'How do transfers work?'}).click();
+ await expect(page.getByText(/two immutable entries/)).toBeVisible();
+});
+test('mobile navigation',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/');await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Welcome back, Alex'})).toBeVisible();
+ await page.getByRole('button',{name:'Open menu'}).click();
+ await page.getByRole('button',{name:'Wallets',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Wallets',exact:true})).toBeVisible();
+});
+test('transfer and payment lifecycle, operations reconciliation', async({page})=>{
+ await page.setViewportSize({width:1440,height:950});
+ await page.goto('/');
+ await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Welcome back, Alex'})).toBeVisible();
+ await expect(page.getByText('₹1,25,000.00',{exact:true}).first()).toBeVisible();
+ await page.screenshot({path:'../docs/evidence/dashboard.png',fullPage:true});
+ await page.getByRole('button',{name:'New transfer'}).click();
+ await page.getByRole('combobox',{name:'Beneficiary',exact:true}).selectOption('beneficiary-demo');
+ await page.getByLabel('Amount (INR)').fill('125.45');
+ await page.getByLabel('Confirm password').fill('DemoPass123!');
+ await page.getByRole('button',{name:'Confirm simulated transfer'}).click();
+ await expect(page.getByRole('status').filter({hasText:'Transfer posted'})).toBeVisible();
+ await page.getByRole('button',{name:'Payments',exact:true}).click();
+ await page.getByLabel('Amount (INR)').fill('100.00');
+ await page.getByLabel('Confirm password').fill('DemoPass123!');
+ await page.getByRole('button',{name:'Create intent'}).click();
+ await expect(page.getByRole('button',{name:'Settle',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Settle',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Replay event'})).toBeVisible();
+ await page.getByRole('button',{name:'Replay event'}).click();
+ await expect(page.getByRole('status').filter({hasText:'Repeated event processed'})).toBeVisible();
+ await page.getByRole('button',{name:'Sign out'}).click();
+ await page.getByRole('button',{name:'Operations analyst',exact:true}).click();
+ await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await page.getByRole('button',{name:'Operations',exact:true}).click();
+ await expect(page.getByText('Matched',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Run Python analytics'}).click();
+ await expect(page.getByText('Transfers analyzed',{exact:true})).toBeVisible();
+ await page.screenshot({path:'../docs/evidence/operations.png',fullPage:true});
+});

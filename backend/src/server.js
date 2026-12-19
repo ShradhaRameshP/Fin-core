@@ -1,0 +1,10 @@
+import { createDatabase } from './db.js';
+import { createApp } from './app.js';
+import { mkdir } from 'node:fs/promises';
+import { dirname } from 'node:path';
+const path=process.env.DEMO_DB_PATH||'./data/pglite';
+if(!process.env.DATABASE_URL&&path!=='memory://')await mkdir(dirname(path),{recursive:true});
+const db=await createDatabase({seed:process.env.SEED_DEMO!=='false',path});
+const app=createApp(db);
+const server=app.listen(Number(process.env.PORT||4000),'0.0.0.0',()=>console.log('FinCore simulated API listening on port '+(process.env.PORT||4000)));
+for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>server.close(async()=>{await db.close();process.exit(0)}));

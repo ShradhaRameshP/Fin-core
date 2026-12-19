@@ -1,0 +1,4 @@
+# Replace with the actual GitHub reviewer before enabling required review.
+# /backend/src/schema.sql @your-org/ledger-reviewer
+# /backend/src/domain.js @your-org/ledger-reviewer
+# /ai/ @your-org/ai-reviewer

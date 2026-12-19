@@ -1,0 +1,110 @@
+name: fincore
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: fincore
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fincore_local_demo}
+      POSTGRES_DB: fincore
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fincore -d fincore"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    networks: [private]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [private]
+    restart: unless-stopped
+  analytics:
+    build: ./analytics
+    environment:
+      INTERNAL_KEY: ${INTERNAL_KEY:-local-only}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/ready')"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+    networks: [private]
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql://fincore:${POSTGRES_PASSWORD:-fincore_local_demo}@db:5432/fincore
+      ANALYTICS_URL: http://analytics:8000
+      INTERNAL_KEY: ${INTERNAL_KEY:-local-only}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-local-simulation-only-change-me}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-DemoPass123!}
+      DEMO_OTP: ${DEMO_OTP:-123456}
+      WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      SEED_DEMO: ${SEED_DEMO:-true}
+      AI_ENABLED: ${AI_ENABLED:-true}
+      MODEL_URL: ${MODEL_URL:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      MODEL_KEY: ${MODEL_KEY:-}
+      SIMULATOR_ENABLED: ${SIMULATOR_ENABLED:-true}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on:
+      db:
+        condition: service_healthy
+      analytics:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://localhost:4000/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [front,private]
+    restart: unless-stopped
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["node","backend/src/worker.js"]
+    environment:
+      DATABASE_URL: postgresql://fincore:${POSTGRES_PASSWORD:-fincore_local_demo}@db:5432/fincore
+      REDIS_HOST: redis
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [private]
+    restart: unless-stopped
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api/v1}
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://localhost:3000').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [front]
+    restart: unless-stopped
+volumes:
+  pgdata:
+  redisdata:
+networks:
+  front:
+  private:
+    internal: true

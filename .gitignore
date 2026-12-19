@@ -1,0 +1,16 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+data/
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+test-results/
+playwright-report/
+*.tsbuildinfo
+*.log
+backups/
+fincore-history.bundle

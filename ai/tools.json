@@ -1,0 +1,8 @@
+{
+ "version":"1.0",
+ "tools":[
+  {"name":"wallet_balance","description":"Read the signed-in user's wallets only","scope":"authenticated:own","readOnly":true,"timeoutMs":1000,"inputSchema":{"type":"object","properties":{},"additionalProperties":false}},
+  {"name":"policy_retrieval","description":"Find active approved policy excerpts scoped to tenant and role","scope":"authenticated:tenant","readOnly":true,"timeoutMs":1000,"inputSchema":{"type":"object","properties":{"question":{"type":"string","minLength":3,"maxLength":500}},"required":["question"],"additionalProperties":false}},
+  {"name":"draft_dispute","description":"Create a checkpointed proposal; does not create the dispute before user approval","scope":"customer:own","readOnly":false,"approvalRequired":true,"timeoutMs":3000,"inputSchema":{"type":"object","properties":{"transactionId":{"type":"string","maxLength":100},"reason":{"type":"string","minLength":5,"maxLength":500}},"required":["transactionId","reason"],"additionalProperties":false}}
+ ]
+}
